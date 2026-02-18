@@ -1,5 +1,10 @@
 allprojects {
     repositories {
+        // 使用国内镜像源
+        maven { url = uri("https://maven.aliyun.com/repository/google") }
+        maven { url = uri("https://maven.aliyun.com/repository/central") }
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
+        // 备用源
         google()
         mavenCentral()
     }
