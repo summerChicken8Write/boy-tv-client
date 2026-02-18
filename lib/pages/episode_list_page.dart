@@ -20,6 +20,7 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
   String _error = '';
   int _selectedIndex = 0;
   final FocusNode _focusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -33,6 +34,7 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
   @override
   void dispose() {
     _focusNode.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -56,6 +58,37 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
     }
   }
 
+  void _scrollToSelected() {
+    // 计算选中项的位置并滚动到可见区域
+    // itemExtent 设置为 92.0，所以每个 item 的高度是固定的
+    const double itemHeight = 92.0;
+    final double targetOffset = _selectedIndex * itemHeight;
+
+    // 确保选中项滚动到可见区域
+    if (_scrollController.hasClients) {
+      final double viewportHeight =
+          _scrollController.position.viewportDimension;
+      final double currentOffset = _scrollController.offset;
+
+      // 如果选中项在视口上方，滚动到选中项顶部
+      if (targetOffset < currentOffset) {
+        _scrollController.animateTo(
+          targetOffset,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+        );
+      }
+      // 如果选中项在视口下方，滚动到选中项底部可见
+      else if (targetOffset + itemHeight > currentOffset + viewportHeight) {
+        _scrollController.animateTo(
+          targetOffset + itemHeight - viewportHeight,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+        );
+      }
+    }
+  }
+
   void _handleKeyEvent(KeyEvent event) {
     if (event is KeyDownEvent) {
       if (_episodes.isEmpty) return;
@@ -66,6 +99,7 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
             setState(() {
               _selectedIndex--;
             });
+            _scrollToSelected();
           }
           break;
         case LogicalKeyboardKey.arrowDown:
@@ -73,6 +107,7 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
             setState(() {
               _selectedIndex++;
             });
+            _scrollToSelected();
           }
           break;
         case LogicalKeyboardKey.select:
@@ -143,7 +178,9 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
                         ),
                       )
                     : ListView.builder(
+                        controller: _scrollController,
                         padding: const EdgeInsets.all(16),
+                        itemExtent: 92.0, // 固定每个 item 的高度，使滚动计算更准确
                         itemCount: _episodes.length,
                         itemBuilder: (context, index) {
                           final episode = _episodes[index];
@@ -180,7 +217,8 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
                                   ),
                                   child: episode.cover.isNotEmpty
                                       ? ClipRRect(
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius:
+                                              BorderRadius.circular(4),
                                           child: Image.network(
                                             episode.cover,
                                             fit: BoxFit.cover,
@@ -201,9 +239,8 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
                                 title: Text(
                                   episode.name,
                                   style: TextStyle(
-                                    color: isSelected
-                                        ? Colors.blue
-                                        : Colors.white,
+                                    color:
+                                        isSelected ? Colors.blue : Colors.white,
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -228,4 +265,3 @@ class _EpisodeListPageState extends State<EpisodeListPage> {
     );
   }
 }
-
