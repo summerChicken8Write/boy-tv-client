@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import '../services/api_service.dart';
 
 import '../models/episode.dart';
 
@@ -15,25 +17,53 @@ class PlayerPage extends StatefulWidget {
 }
 
 class _PlayerPageState extends State<PlayerPage> {
-  late VideoPlayerController _controller;
+  VideoPlayerController? _controller;
   bool _isLoading = true;
   bool _isPlaying = false;
   String? _errorMessage;
   final FocusNode _focusNode = FocusNode();
+  Episode? _episodeDetail;
+
+  Future<void> _updateWakelock(bool playing) async {
+    if (playing) {
+      await WakelockPlus.enable();
+    } else {
+      await WakelockPlus.disable();
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _initPlayer();
+    _loadEpisodeDetail();
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _focusNode.requestFocus());
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
+    // 离开播放页后恢复系统行为
+    WakelockPlus.disable();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadEpisodeDetail() async {
+    try {
+      final episodeDetail =
+          await ApiService.getEpisodeDetail(widget.episode.id);
+      setState(() {
+        _episodeDetail = episodeDetail;
+      });
+      _initPlayer();
+    } catch (e) {
+      setState(() {
+        _errorMessage = '加载剧集详情失败: $e';
+        _isLoading = false;
+      });
+      _updateWakelock(false);
+    }
   }
 
   Future<void> _initPlayer() async {
@@ -44,18 +74,27 @@ class _PlayerPageState extends State<PlayerPage> {
     });
 
     try {
-      _controller = VideoPlayerController.networkUrl(
-        Uri.parse(widget.episode.playUrl),
-      );
+      final url = _episodeDetail?.playUrl;
+      if (url == null || url.isEmpty) {
+        throw Exception('播放地址为空');
+      }
 
-      await _controller.initialize();
+      // 重新初始化前先释放旧的 controller
+      await _controller?.dispose();
 
-      _controller.addListener(() {
+      _controller = VideoPlayerController.networkUrl(Uri.parse(url));
+
+      await _controller!.initialize();
+
+      _controller!.addListener(() {
+        final ctrl = _controller;
+        if (ctrl == null || !mounted) return;
         if (!mounted) return;
-        final v = _controller.value;
+        final v = ctrl.value;
         final playing = v.isPlaying;
         if (playing != _isPlaying) {
           setState(() => _isPlaying = playing);
+          _updateWakelock(playing);
         }
 
         // 播放结束自动下一集
@@ -70,13 +109,15 @@ class _PlayerPageState extends State<PlayerPage> {
         _isLoading = false;
       });
 
-      await _controller.play();
+      await _controller!.play();
       setState(() => _isPlaying = true);
+      _updateWakelock(true);
     } catch (e) {
       setState(() {
         _isLoading = false;
         _errorMessage = '视频加载失败: $e';
       });
+      _updateWakelock(false);
     }
   }
 
@@ -97,11 +138,13 @@ class _PlayerPageState extends State<PlayerPage> {
 
   Future<void> _togglePlayPause() async {
     if (_isLoading || _errorMessage != null) return;
+    final ctrl = _controller;
+    if (ctrl == null) return;
     try {
-      if (_controller.value.isPlaying) {
-        await _controller.pause();
+      if (ctrl.value.isPlaying) {
+        await ctrl.pause();
       } else {
-        await _controller.play();
+        await ctrl.play();
       }
     } catch (_) {
       // ignore
@@ -137,11 +180,11 @@ class _PlayerPageState extends State<PlayerPage> {
                   message: _errorMessage!,
                   onRetry: _initPlayer,
                 )
-              : _controller.value.isInitialized
+              : (_controller != null && _controller!.value.isInitialized)
                   ? Center(
                       child: AspectRatio(
-                        aspectRatio: _controller.value.aspectRatio,
-                        child: VideoPlayer(_controller),
+                        aspectRatio: _controller!.value.aspectRatio,
+                        child: VideoPlayer(_controller!),
                       ),
                     )
                   : const Center(
