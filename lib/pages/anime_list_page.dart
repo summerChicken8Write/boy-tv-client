@@ -130,195 +130,180 @@ class _AnimeListPageState extends State<AnimeListPage> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvoked: (bool didPop) {
-        if (didPop) return;
-        // 确保只返回一步
-        if (mounted && Navigator.canPop(context)) {
-          Navigator.pop(context);
-        }
-      },
-      child: KeyboardListener(
-        focusNode: _focusNode,
-        onKeyEvent: _handleKeyEvent,
-        child: Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(
-            title: const Text('动画列表', style: TextStyle(color: Colors.white)),
-            backgroundColor: Colors.grey[900],
-            elevation: 0,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.settings, color: Colors.white),
-                onPressed: _openConfigPage,
-                tooltip: '配置',
-              ),
-            ],
-          ),
-          body: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
-                )
-              : _error.isNotEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+    return KeyboardListener(
+      focusNode: _focusNode,
+      onKeyEvent: _handleKeyEvent,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          title: const Text('动画列表', style: TextStyle(color: Colors.white)),
+          backgroundColor: Colors.grey[900],
+          elevation: 0,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.settings, color: Colors.white),
+              onPressed: _openConfigPage,
+              tooltip: '配置',
+            ),
+          ],
+        ),
+        body: _isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              )
+            : _error.isNotEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '加载失败: $_error',
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton(
+                          onPressed: _loadAnimes,
+                          child: const Text('重试'),
+                        ),
+                      ],
+                    ),
+                  )
+                : _animes.isEmpty
+                    ? const Center(
+                        child:
+                            Text('暂无数据', style: TextStyle(color: Colors.white)),
+                      )
+                    : Column(
                         children: [
-                          Text(
-                            '加载失败: $_error',
-                            style: const TextStyle(color: Colors.red),
+                          // 分页信息
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '第 $_page 页，共 ${(_total / _pageSize).ceil()} 页',
+                                  style: const TextStyle(color: Colors.white70),
+                                ),
+                                Text(
+                                  '共 $_total 部动画',
+                                  style: const TextStyle(color: Colors.white70),
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 20),
-                          ElevatedButton(
-                            onPressed: _loadAnimes,
-                            child: const Text('重试'),
+                          // 动画列表
+                          Expanded(
+                            child: GridView.builder(
+                              padding: const EdgeInsets.all(16),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 4,
+                                crossAxisSpacing: 16,
+                                mainAxisSpacing: 16,
+                                childAspectRatio: 0.7,
+                              ),
+                              itemCount: _animes.length,
+                              itemBuilder: (context, index) {
+                                final anime = _animes[index];
+                                final isSelected = index == _selectedIndex;
+
+                                return GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _selectedIndex = index;
+                                    });
+                                    _navigateToEpisodeList(anime);
+                                  },
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? Colors.blue
+                                            : Colors.transparent,
+                                        width: 4,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: Colors.grey[800],
+                                              borderRadius:
+                                                  const BorderRadius.vertical(
+                                                top: Radius.circular(4),
+                                              ),
+                                            ),
+                                            child: anime.cover.isNotEmpty
+                                                ? ClipRRect(
+                                                    borderRadius:
+                                                        const BorderRadius
+                                                            .vertical(
+                                                      top: Radius.circular(4),
+                                                    ),
+                                                    child: Image.network(
+                                                      anime.cover,
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (context,
+                                                          error, stackTrace) {
+                                                        return const Icon(
+                                                          Icons.movie,
+                                                          color: Colors.white54,
+                                                          size: 60,
+                                                        );
+                                                      },
+                                                    ),
+                                                  )
+                                                : const Icon(
+                                                    Icons.movie,
+                                                    color: Colors.white54,
+                                                    size: 60,
+                                                  ),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.all(8),
+                                          color: Colors.grey[900],
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                anime.name,
+                                                style: TextStyle(
+                                                  color: isSelected
+                                                      ? Colors.blue
+                                                      : Colors.white,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                '共 ${anime.episodeCount} 集',
+                                                style: const TextStyle(
+                                                  color: Colors.white70,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ],
                       ),
-                    )
-                  : _animes.isEmpty
-                      ? const Center(
-                          child: Text('暂无数据',
-                              style: TextStyle(color: Colors.white)),
-                        )
-                      : Column(
-                          children: [
-                            // 分页信息
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    '第 $_page 页，共 ${(_total / _pageSize).ceil()} 页',
-                                    style:
-                                        const TextStyle(color: Colors.white70),
-                                  ),
-                                  Text(
-                                    '共 $_total 部动画',
-                                    style:
-                                        const TextStyle(color: Colors.white70),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // 动画列表
-                            Expanded(
-                              child: GridView.builder(
-                                padding: const EdgeInsets.all(16),
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 4,
-                                  crossAxisSpacing: 16,
-                                  mainAxisSpacing: 16,
-                                  childAspectRatio: 0.7,
-                                ),
-                                itemCount: _animes.length,
-                                itemBuilder: (context, index) {
-                                  final anime = _animes[index];
-                                  final isSelected = index == _selectedIndex;
-
-                                  return GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        _selectedIndex = index;
-                                      });
-                                      _navigateToEpisodeList(anime);
-                                    },
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? Colors.blue
-                                              : Colors.transparent,
-                                          width: 4,
-                                        ),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          Expanded(
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                color: Colors.grey[800],
-                                                borderRadius:
-                                                    const BorderRadius.vertical(
-                                                  top: Radius.circular(4),
-                                                ),
-                                              ),
-                                              child: anime.cover.isNotEmpty
-                                                  ? ClipRRect(
-                                                      borderRadius:
-                                                          const BorderRadius
-                                                              .vertical(
-                                                        top: Radius.circular(4),
-                                                      ),
-                                                      child: Image.network(
-                                                        anime.cover,
-                                                        fit: BoxFit.cover,
-                                                        errorBuilder: (context,
-                                                            error, stackTrace) {
-                                                          return const Icon(
-                                                            Icons.movie,
-                                                            color:
-                                                                Colors.white54,
-                                                            size: 60,
-                                                          );
-                                                        },
-                                                      ),
-                                                    )
-                                                  : const Icon(
-                                                      Icons.movie,
-                                                      color: Colors.white54,
-                                                      size: 60,
-                                                    ),
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.all(8),
-                                            color: Colors.grey[900],
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  anime.name,
-                                                  style: TextStyle(
-                                                    color: isSelected
-                                                        ? Colors.blue
-                                                        : Colors.white,
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  '共 ${anime.episodeCount} 集',
-                                                  style: const TextStyle(
-                                                    color: Colors.white70,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-        ),
       ),
     );
   }
