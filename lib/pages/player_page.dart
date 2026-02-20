@@ -179,28 +179,28 @@ class _PlayerPageState extends State<PlayerPage> {
         focusNode: _focusNode,
         onKeyEvent: _handleKeyEvent,
         child: Scaffold(
-        backgroundColor: Colors.black,
-        body: Container(
-          color: Colors.black,
-          child: _errorMessage != null
-              ? _ErrorView(
-                  message: _errorMessage!,
-                  onRetry: _initPlayer,
-                )
-              : (_controller != null && _controller!.value.isInitialized)
-                  ? Center(
-                      child: AspectRatio(
-                        aspectRatio: _controller!.value.aspectRatio,
-                        child: VideoPlayer(_controller!),
+          backgroundColor: Colors.black,
+          body: Container(
+            color: Colors.black,
+            child: _errorMessage != null
+                ? _ErrorView(
+                    message: _errorMessage!,
+                    onRetry: _initPlayer,
+                  )
+                : (_controller != null && _controller!.value.isInitialized)
+                    ? Center(
+                        child: AspectRatio(
+                          aspectRatio: _controller!.value.aspectRatio,
+                          child: VideoPlayer(_controller!),
+                        ),
+                      )
+                    : const Center(
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                        ),
                       ),
-                    )
-                  : const Center(
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                      ),
-                    ),
+          ),
         ),
-      ),
       ),
     );
   }
