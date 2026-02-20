@@ -130,10 +130,19 @@ class _AnimeListPageState extends State<AnimeListPage> {
 
   @override
   Widget build(BuildContext context) {
-    return KeyboardListener(
-      focusNode: _focusNode,
-      onKeyEvent: _handleKeyEvent,
-      child: Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (bool didPop) {
+        if (didPop) return;
+        // 确保只返回一步
+        if (mounted && Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+      },
+      child: KeyboardListener(
+        focusNode: _focusNode,
+        onKeyEvent: _handleKeyEvent,
+        child: Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
           title: const Text('动画列表', style: TextStyle(color: Colors.white)),
@@ -304,6 +313,7 @@ class _AnimeListPageState extends State<AnimeListPage> {
                           ),
                         ],
                       ),
+      ),
       ),
     );
   }

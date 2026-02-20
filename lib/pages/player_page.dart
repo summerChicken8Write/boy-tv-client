@@ -129,10 +129,6 @@ class _PlayerPageState extends State<PlayerPage> {
       case LogicalKeyboardKey.space:
         _togglePlayPause();
         break;
-      case LogicalKeyboardKey.escape:
-      case LogicalKeyboardKey.goBack:
-        Navigator.pop(context);
-        break;
     }
   }
 
@@ -168,10 +164,21 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   Widget build(BuildContext context) {
-    return KeyboardListener(
-      focusNode: _focusNode,
-      onKeyEvent: _handleKeyEvent,
-      child: Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (bool didPop) {
+        if (didPop) return;
+        // 先关闭键盘（如果打开的话）
+        SystemChannels.textInput.invokeMethod('TextInput.hide');
+        // 确保只返回一步
+        if (mounted && Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+      },
+      child: KeyboardListener(
+        focusNode: _focusNode,
+        onKeyEvent: _handleKeyEvent,
+        child: Scaffold(
         backgroundColor: Colors.black,
         body: Container(
           color: Colors.black,
@@ -193,6 +200,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       ),
                     ),
         ),
+      ),
       ),
     );
   }

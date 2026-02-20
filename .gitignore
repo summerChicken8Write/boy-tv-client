@@ -43,3 +43,5 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+# 如果 .gitignore 不存在，创建它；如果存在，追加内容
+.flutter_source
